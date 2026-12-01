@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.br.ecommerce.demo.exception.DadoInvalidoException;
+import com.br.ecommerce.demo.exception.EstoqueInsuficienteException;
 import com.br.ecommerce.demo.exception.ProdutoJaExisteException;
 import com.br.ecommerce.demo.exception.ProdutoNaoEncontradoException;
 
@@ -19,6 +20,12 @@ public class TratadorDeErros {
 	@ExceptionHandler(DadoInvalidoException.class)
 	@ResponseStatus(HttpStatus.BAD_REQUEST)
 	public Map<String, String> dadoInvalido(DadoInvalidoException e) {
+		return erro(e.getMessage());
+	}
+
+	@ExceptionHandler(EstoqueInsuficienteException.class)
+	@ResponseStatus(HttpStatus.BAD_REQUEST)
+	public Map<String, String> estoqueInsuficiente(EstoqueInsuficienteException e) {
 		return erro(e.getMessage());
 	}
 

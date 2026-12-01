@@ -28,6 +28,6 @@ export const api = {
   },
 
   async venda(itens: ItemVenda[]): Promise<VendaResposta> {
-    return naoImplementado('')
+    return $fetch<VendaResposta>('/loja/venda', { baseURL: base(), method: 'POST', body: { itens } })
   },
 }
