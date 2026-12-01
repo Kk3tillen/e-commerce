@@ -1,7 +1,10 @@
 package com.br.ecommerce.demo.service;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -9,7 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.br.ecommerce.demo.entity.Produto;
 import com.br.ecommerce.demo.exception.DadoInvalidoException;
+import com.br.ecommerce.demo.exception.EstoqueInsuficienteException;
 import com.br.ecommerce.demo.exception.ProdutoJaExisteException;
+import com.br.ecommerce.demo.exception.ProdutoNaoEncontradoException;
 import com.br.ecommerce.demo.repository.ProdutoRepository;
 
 @Service
@@ -38,6 +43,70 @@ public class LojaService {
 	@Transactional(readOnly = true)
 	public List<Produto> listarProdutos() {
 		return repository.findAll(Sort.by("codigo"));
+	}
+
+	/**
+	 * Realiza uma venda com vários itens. Todos os itens são validados antes de
+	 * qualquer alteração: se um deles for inválido, nenhum estoque é alterado.
+	 */
+	@Transactional
+	public synchronized Venda realizarVenda(List<ItemVenda> itens) {
+		validarCampos(itens);
+		Map<Integer, Produto> produtos = buscarProdutos(itens);
+		validarEstoque(itens, produtos);
+		return darBaixa(itens, produtos);
+	}
+
+	private void validarCampos(List<ItemVenda> itens) {
+		if (itens == null || itens.isEmpty()) {
+			throw new DadoInvalidoException("A venda deve ter ao menos um item");
+		}
+		for (int i = 0; i < itens.size(); i++) {
+			ItemVenda item = itens.get(i);
+			if (item == null || item.codigo() == null) {
+				throw new DadoInvalidoException("Item " + (i + 1) + ": o código é obrigatório");
+			}
+			if (item.quantidade() == null || item.quantidade() <= 0) {
+				throw new DadoInvalidoException("Item " + (i + 1) + ": a quantidade deve ser um inteiro maior que zero");
+			}
+		}
+	}
+
+	private Map<Integer, Produto> buscarProdutos(List<ItemVenda> itens) {
+		Map<Integer, Produto> produtos = new LinkedHashMap<>();
+		for (ItemVenda item : itens) {
+			produtos.computeIfAbsent(item.codigo(),
+					codigo -> repository.findById(codigo).orElseThrow(() -> new ProdutoNaoEncontradoException(codigo)));
+		}
+		return produtos;
+	}
+
+	/** Soma as quantidades por produto, para o caso de o mesmo código aparecer em mais de um item. */
+	private void validarEstoque(List<ItemVenda> itens, Map<Integer, Produto> produtos) {
+		Map<Integer, Long> pedidoPorCodigo = new LinkedHashMap<>();
+		for (ItemVenda item : itens) {
+			pedidoPorCodigo.merge(item.codigo(), (long) item.quantidade(), Long::sum);
+		}
+		pedidoPorCodigo.forEach((codigo, pedido) -> {
+			int disponivel = produtos.get(codigo).getEstoque();
+			if (pedido > disponivel) {
+				throw new EstoqueInsuficienteException(codigo, disponivel, pedido);
+			}
+		});
+	}
+
+	private Venda darBaixa(List<ItemVenda> itens, Map<Integer, Produto> produtos) {
+		List<ItemVendido> vendidos = new ArrayList<>();
+		BigDecimal total = BigDecimal.ZERO;
+		for (ItemVenda item : itens) {
+			Produto produto = produtos.get(item.codigo());
+			produto.removerEstoque(item.quantidade());
+			BigDecimal subtotal = produto.getPreco().multiply(BigDecimal.valueOf(item.quantidade()));
+			total = total.add(subtotal);
+			vendidos.add(new ItemVendido(produto.getCodigo(), item.quantidade(), subtotal, produto.getEstoque()));
+		}
+		repository.saveAll(produtos.values());
+		return new Venda(total, vendidos);
 	}
 
 }
