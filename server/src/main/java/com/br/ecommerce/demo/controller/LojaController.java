@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.br.ecommerce.demo.controller.dto.ProdutoRequest;
 import com.br.ecommerce.demo.controller.dto.ProdutoResponse;
+import com.br.ecommerce.demo.controller.dto.VendaRequest;
+import com.br.ecommerce.demo.controller.dto.VendaResponse;
+import com.br.ecommerce.demo.service.ItemVenda;
 import com.br.ecommerce.demo.service.LojaService;
 
 @RestController
@@ -33,6 +36,16 @@ public class LojaController {
 	@GetMapping("/produto")
 	public List<ProdutoResponse> listar() {
 		return service.listarProdutos().stream().map(ProdutoResponse::de).toList();
+	}
+
+	@PostMapping("/venda")
+	@ResponseStatus(HttpStatus.CREATED)
+	public VendaResponse vender(@RequestBody VendaRequest request) {
+		List<ItemVenda> itens = request.itens() == null ? null
+				: request.itens().stream()
+						.map(i -> i == null ? null : new ItemVenda(i.codigo(), i.quantidade()))
+						.toList();
+		return VendaResponse.de(service.realizarVenda(itens));
 	}
 
 }

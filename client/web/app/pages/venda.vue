@@ -36,7 +36,11 @@ async function finalizar() {
   } catch (e) {
     comprovante.value = null
     const t = mensagemDeErro(e)
-    erro.value = { titulo: `Venda não realizada: ${t.titulo.toLowerCase()}`, detalhe: 'Nenhum estoque foi alterado. Corrija os itens e tente de novo.' }
+    const motivo = (e as { data?: { erro?: string } })?.data?.erro
+    erro.value = {
+      titulo: motivo ? 'Venda não realizada' : `Venda não realizada: ${t.titulo.toLowerCase()}`,
+      detalhe: `${motivo ? `${motivo}. ` : ''}Nenhum estoque foi alterado. Corrija os itens e tente de novo.`,
+    }
   } finally {
     enviando.value = false
   }
@@ -88,7 +92,7 @@ async function finalizar() {
           <table>
             <thead><tr><th>Item</th><th class="num">Subtotal</th><th class="num">Restante</th></tr></thead>
             <tbody>
-              <tr v-for="i in comprovante.itens" :key="i.codigo">
+              <tr v-for="(i, n) in comprovante.itens" :key="n">
                 <td>
                   <span class="mono">{{ i.codigo }}</span>
                   <span class="text-muted" style="display:block;font-size:12px">{{ i.quantidade }} × {{ formatBRL(i.subtotal / i.quantidade) }}</span>
