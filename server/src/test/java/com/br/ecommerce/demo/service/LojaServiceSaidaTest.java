@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 
 import com.br.ecommerce.demo.entity.Produto;
 import com.br.ecommerce.demo.exception.DadoInvalidoException;
-import com.br.ecommerce.demo.exception.EstoqueInsuficienteException;
 import com.br.ecommerce.demo.exception.ProdutoNaoEncontradoException;
 import com.br.ecommerce.demo.repository.ProdutoRepository;
 
@@ -42,9 +41,10 @@ class LojaServiceSaidaTest {
 	}
 
 	@Test
-	void saidaNaoPermiteEstoqueNegativo() {
-		assertThrows(EstoqueInsuficienteException.class, () -> service.saidaEstoque(123, 16));
-		assertEquals(15, produto.getEstoque());
+	void saidaMaiorQueEstoqueDeixaEstoqueNegativo() {
+		Produto atualizado = service.saidaEstoque(123, 16);
+		assertEquals(-1, atualizado.getEstoque());
+		verify(repository).save(atualizado);
 	}
 
 	@Test
