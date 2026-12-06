@@ -46,6 +46,10 @@ public class LojaController {
 	public EstoqueResponse saidaEstoque(@PathVariable Integer codigo, @RequestBody QuantidadeRequest request) {
 		Integer quantidade = request == null ? null : request.quantidade();
 		return EstoqueResponse.de(service.saidaEstoque(codigo, quantidade));
+    
+	@GetMapping("/produto/{codigo}/estoque")
+	public EstoqueResponse consultarEstoque(@PathVariable Integer codigo) {
+		return EstoqueResponse.de(service.consultarEstoque(codigo));
 	}
 
 	@PostMapping("/venda")
