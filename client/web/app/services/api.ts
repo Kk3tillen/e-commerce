@@ -16,18 +16,18 @@ export const api = {
   },
 
   async consultarEstoque(codigo: number): Promise<EstoqueResposta> {
-    return naoImplementado('')
+    return $fetch<EstoqueResposta>(`/loja/produto/${codigo}/estoque`, { baseURL: base() })
   },
 
   async entradaEstoque(codigo: number, quantidade: number): Promise<EstoqueResposta> {
-    return naoImplementado('')
+    return $fetch<EstoqueResposta>(`/loja/produto/${codigo}/entrada`, { baseURL: base(), method: 'PUT', body: { quantidade } })
   },
 
   async saidaEstoque(codigo: number, quantidade: number): Promise<EstoqueResposta> {
-    return naoImplementado('')
+    return $fetch<EstoqueResposta>(`/loja/produto/${codigo}/saida`, { baseURL: base(), method: 'PUT', body: { quantidade } })
   },
 
   async venda(itens: ItemVenda[]): Promise<VendaResposta> {
-    return naoImplementado('')
+    return $fetch<VendaResposta>('/loja/venda', { baseURL: base(), method: 'POST', body: { itens } })
   },
 }
