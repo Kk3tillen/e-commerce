@@ -42,6 +42,11 @@ public class LojaController {
 		return service.listarProdutos().stream().map(ProdutoResponse::de).toList();
 	}
 
+	@PutMapping("/produto/{codigo}/entrada")
+	public EstoqueResponse entradaEstoque(@PathVariable Integer codigo, @RequestBody QuantidadeRequest request) {
+		Integer quantidade = request == null ? null : request.quantidade();
+		return EstoqueResponse.de(service.entradaEstoque(codigo, quantidade));
+    
 	@PutMapping("/produto/{codigo}/saida")
 	public EstoqueResponse saidaEstoque(@PathVariable Integer codigo, @RequestBody QuantidadeRequest request) {
 		Integer quantidade = request == null ? null : request.quantidade();
