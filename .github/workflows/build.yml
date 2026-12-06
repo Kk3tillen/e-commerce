@@ -1,0 +1,60 @@
+name: Workflow 1 - Build
+
+on:
+  push:
+    branches: ['feature/**']
+
+permissions:
+  contents: read
+
+# um push novo na mesma branch cancela o build anterior (retorno rápido)
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-server:
+    name: Build do back-end (Gradle)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Configurar Gradle (cache de dependências)
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Resolver dependências
+        run: ./gradlew dependencies
+
+      - name: Build (sem testes)
+        run: ./gradlew assemble
+
+  build-client:
+    name: Build do front-end (Nuxt)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client/web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/web/package-lock.json
+
+      - name: Resolver dependências
+        run: npm ci
+
+      - name: Build
+        run: npm run build
