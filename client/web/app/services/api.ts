@@ -24,7 +24,7 @@ export const api = {
   },
 
   async saidaEstoque(codigo: number, quantidade: number): Promise<EstoqueResposta> {
-    return naoImplementado('')
+    return $fetch<EstoqueResposta>(`/loja/produto/${codigo}/saida`, { baseURL: base(), method: 'PUT', body: { quantidade } })
   },
 
   async venda(itens: ItemVenda[]): Promise<VendaResposta> {
