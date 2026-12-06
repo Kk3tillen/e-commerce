@@ -109,4 +109,18 @@ public class LojaService {
 		return new Venda(total, vendidos);
 	}
 
+	@Transactional
+	public synchronized Produto entradaEstoque(Integer codigo, Integer quantidade) {
+		if (codigo == null) {
+			throw new DadoInvalidoException("O código é obrigatório");
+		}
+		if (quantidade == null || quantidade <= 0) {
+			throw new DadoInvalidoException("A quantidade deve ser um inteiro maior que zero");
+		}
+		Produto produto = repository.findById(codigo)
+				.orElseThrow(() -> new ProdutoNaoEncontradoException(codigo));
+		produto.adicionarEstoque(quantidade);
+		return repository.save(produto);
+	}
+
 }
