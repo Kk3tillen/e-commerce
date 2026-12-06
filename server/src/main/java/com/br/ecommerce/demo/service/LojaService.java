@@ -45,6 +45,15 @@ public class LojaService {
 		return repository.findAll(Sort.by("codigo"));
 	}
 
+	@Transactional(readOnly = true)
+	public Produto consultarEstoque(Integer codigo) {
+		if (codigo == null) {
+			throw new DadoInvalidoException("O código é obrigatório");
+		}
+		return repository.findById(codigo)
+				.orElseThrow(() -> new ProdutoNaoEncontradoException(codigo));
+	}
+
 	/**
 	 * Realiza uma venda com vários itens. Todos os itens são validados antes de
 	 * qualquer alteração: se um deles for inválido, nenhum estoque é alterado.
