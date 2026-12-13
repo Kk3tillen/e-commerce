@@ -1,7 +1,11 @@
+export type TipoProduto = 'NORMAL' | 'DESTAQUE' | 'IMPORTADO'
+
 export interface Produto {
   codigo: number
   preco: number
   estoque: number
+  tipo?: TipoProduto
+  pontuacao?: number
 }
 
 export interface EstoqueResposta {
