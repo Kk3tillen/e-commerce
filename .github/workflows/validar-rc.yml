@@ -1,0 +1,118 @@
+name: Workflow 4 - Validação de Release Candidate
+
+on:
+  push:
+    tags: ['rc-*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validar-rc-${{ github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  PMD_VERSION: '7.30.0'
+
+jobs:
+  verificar-origem:
+    name: Verificar origem da tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validar formato da tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^rc-[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::A tag '$TAG' não segue o padrão rc-X.Y.Z"
+            exit 1
+          fi
+
+      - name: Confirmar que o commit pertence a uma branch release/**
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          COMMIT=$(git rev-parse "refs/tags/$TAG^{commit}")
+          BRANCHES=$(git branch -r --contains "$COMMIT" --format='%(refname:short)' | grep '^origin/release/' || true)
+          if [ -z "$BRANCHES" ]; then
+            echo "::error::A tag '$TAG' ($COMMIT) não aponta para um commit de uma branch release/**"
+            exit 1
+          fi
+          echo "Commit $COMMIT encontrado em:"
+          echo "$BRANCHES"
+
+  build-testes:
+    name: Build e testes do back-end (Gradle)
+    needs: verificar-origem
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Configurar Gradle (cache de dependências)
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Resolver dependências
+        run: ./gradlew dependencies
+
+      - name: Build
+        run: ./gradlew assemble
+
+      - name: Testes unitários
+        run: ./gradlew test
+
+  analise-estatica:
+    name: Análise estática (PMD)
+    needs: verificar-origem
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Instalar PMD
+        run: |
+          curl -sSL -o pmd.zip "https://github.com/pmd/pmd/releases/download/pmd_releases%2F${PMD_VERSION}/pmd-dist-${PMD_VERSION}-bin.zip"
+          unzip -q pmd.zip -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/pmd-bin-${PMD_VERSION}/bin" >> "$GITHUB_PATH"
+
+      - name: Rodar PMD
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          pmd check \
+            --dir server/src/main/java \
+            --rulesets rulesets/java/quickstart.xml \
+            --use-version java-25 \
+            --format text \
+            --report-file "quality-$TAG.txt" \
+            --no-fail-on-violation \
+            --no-fail-on-error \
+            --no-progress
+          echo "Avisos encontrados: $(wc -l < "quality-$TAG.txt")"
+
+      - name: Publicar relatório
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-${{ github.ref_name }}.txt
+          path: quality-${{ github.ref_name }}.txt
+          if-no-files-found: warn
