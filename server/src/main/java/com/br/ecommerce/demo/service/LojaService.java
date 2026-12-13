@@ -99,7 +99,7 @@ public class LojaService {
 		pedidoPorCodigo.forEach((codigo, pedido) -> {
 			int disponivel = produtos.get(codigo).getEstoque();
 			if (pedido > disponivel) {
-				throw new EstoqueInsuficienteException(codigo, disponivel, pedido);
+				throw new EstoqueInsuficienteException(codigo);
 			}
 		});
 	}
@@ -142,6 +142,9 @@ public class LojaService {
         }
         Produto produto = repository.findById(codigo)
                 .orElseThrow(() -> new ProdutoNaoEncontradoException(codigo));
+        if (quantidade > produto.getEstoque()) {
+            throw new EstoqueInsuficienteException(codigo);
+        }
         produto.removerEstoque(quantidade);
         return repository.save(produto);
     }

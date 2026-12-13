@@ -86,8 +86,9 @@ class LojaServiceVendaTest {
 
 	@Test
 	void estoqueInsuficienteLancaErroSemAlterarEstoque() {
-		assertThrows(EstoqueInsuficienteException.class,
+		EstoqueInsuficienteException e = assertThrows(EstoqueInsuficienteException.class,
 				() -> service.realizarVenda(List.of(new ItemVenda(1, 1), new ItemVenda(2, 4))));
+		assertEquals("Estoque insuficiente para o produto 2", e.getMessage());
 		assertEstoqueIntacto();
 	}
 
