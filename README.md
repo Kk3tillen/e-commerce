@@ -110,6 +110,15 @@ NUXT_PUBLIC_API_BASE=http://localhost:8081 npm run dev
 
 ---
 
+## 🔒 Proteção da branch `develop`
+
+A branch `develop` é protegida e só recebe alterações via Pull Request:
+
+- O merge só é liberado quando o check **Build e testes do back-end (Gradle)**, do *Workflow 2 - Validação do PR*, passa.
+- Push direto, force push e exclusão da branch são bloqueados.
+
+---
+
 ## 👥 Equipe de Desenvolvimento
 
 <table>
