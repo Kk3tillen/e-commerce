@@ -2,7 +2,9 @@ package com.br.ecommerce.demo.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import com.br.ecommerce.demo.entity.Produto;
 import com.br.ecommerce.demo.exception.DadoInvalidoException;
+import com.br.ecommerce.demo.exception.EstoqueInsuficienteException;
 import com.br.ecommerce.demo.exception.ProdutoNaoEncontradoException;
 import com.br.ecommerce.demo.repository.ProdutoRepository;
 
@@ -41,10 +44,18 @@ class LojaServiceSaidaTest {
 	}
 
 	@Test
-	void saidaMaiorQueEstoqueDeixaEstoqueNegativo() {
-		Produto atualizado = service.saidaEstoque(123, 16);
-		assertEquals(-1, atualizado.getEstoque());
-		verify(repository).save(atualizado);
+	void saidaIgualAoEstoqueZeraEstoque() {
+		Produto atualizado = service.saidaEstoque(123, 15);
+		assertEquals(0, atualizado.getEstoque());
+	}
+
+	@Test
+	void saidaMaiorQueEstoqueLancaErroSemAlterarEstoque() {
+		EstoqueInsuficienteException e = assertThrows(EstoqueInsuficienteException.class,
+				() -> service.saidaEstoque(123, 16));
+		assertEquals("Estoque insuficiente para o produto 123", e.getMessage());
+		assertEquals(15, produto.getEstoque());
+		verify(repository, never()).save(any());
 	}
 
 	@Test
