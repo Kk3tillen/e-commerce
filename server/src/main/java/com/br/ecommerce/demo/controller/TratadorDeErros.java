@@ -24,7 +24,7 @@ public class TratadorDeErros {
 	}
 
 	@ExceptionHandler(EstoqueInsuficienteException.class)
-	@ResponseStatus(HttpStatus.BAD_REQUEST)
+	@ResponseStatus(HttpStatus.CONFLICT)
 	public Map<String, String> estoqueInsuficiente(EstoqueInsuficienteException e) {
 		return erro(e.getMessage());
 	}
