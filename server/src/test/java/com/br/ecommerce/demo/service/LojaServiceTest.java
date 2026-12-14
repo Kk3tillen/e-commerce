@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.br.ecommerce.demo.entity.Produto;
+import com.br.ecommerce.demo.exception.DadoInvalidoException;
 import com.br.ecommerce.demo.exception.ProdutoJaExisteException;
 import com.br.ecommerce.demo.repository.ProdutoRepository;
 
@@ -44,6 +45,30 @@ class LojaServiceTest {
 
 		assertThrows(ProdutoJaExisteException.class,
 				() -> service.cadastrarProduto(1, new BigDecimal("10.50")));
+		verify(repository, never()).save(any());
+	}
+
+	@Test
+	void cadastrarProdutoComPrecoNegativoLancaErroSemSalvar() {
+		DadoInvalidoException e = assertThrows(DadoInvalidoException.class,
+				() -> service.cadastrarProduto(1, new BigDecimal("-0.01")));
+		assertEquals("O preço não pode ser negativo", e.getMessage());
+		verify(repository, never()).save(any());
+	}
+
+	@Test
+	void cadastrarProdutoComPrecoZeroEhAceito() {
+		Produto produto = service.cadastrarProduto(1, BigDecimal.ZERO);
+
+		assertEquals(0, BigDecimal.ZERO.compareTo(produto.getPreco()));
+		verify(repository).save(any(Produto.class));
+	}
+
+	@Test
+	void cadastrarProdutoComPrecoNuloLancaErroSemSalvar() {
+		DadoInvalidoException e = assertThrows(DadoInvalidoException.class,
+				() -> service.cadastrarProduto(1, null));
+		assertEquals("O preço é obrigatório", e.getMessage());
 		verify(repository, never()).save(any());
 	}
 

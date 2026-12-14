@@ -63,6 +63,8 @@ class LojaServiceSaidaTest {
 		assertThrows(DadoInvalidoException.class, () -> service.saidaEstoque(123, null));
 		assertThrows(DadoInvalidoException.class, () -> service.saidaEstoque(123, 0));
 		assertThrows(DadoInvalidoException.class, () -> service.saidaEstoque(123, -1));
+		assertEquals(15, produto.getEstoque());
+		verify(repository, never()).save(any());
 		assertThrows(ProdutoNaoEncontradoException.class, () -> service.saidaEstoque(999, 1));
 	}
 }

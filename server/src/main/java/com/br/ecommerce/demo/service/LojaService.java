@@ -38,8 +38,11 @@ public class LojaService {
 		if (codigo == null) {
 			throw new DadoInvalidoException("O código é obrigatório");
 		}
-		if (preco == null || preco.signum() <= 0) {
-			throw new DadoInvalidoException("O preço deve ser maior que zero");
+		if (preco == null) {
+			throw new DadoInvalidoException("O preço é obrigatório");
+		}
+		if (preco.signum() < 0) {
+			throw new DadoInvalidoException("O preço não pode ser negativo");
 		}
 		if (repository.existsById(codigo)) {
 			throw new ProdutoJaExisteException(codigo);
