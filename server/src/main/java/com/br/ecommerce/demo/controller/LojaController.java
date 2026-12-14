@@ -1,5 +1,6 @@
 package com.br.ecommerce.demo.controller;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import com.br.ecommerce.demo.controller.dto.EstoqueResponse;
 import com.br.ecommerce.demo.controller.dto.ProdutoRequest;
 import com.br.ecommerce.demo.controller.dto.ProdutoResponse;
 import com.br.ecommerce.demo.controller.dto.QuantidadeRequest;
+import com.br.ecommerce.demo.controller.dto.ReajusteRequest;
 import com.br.ecommerce.demo.controller.dto.VendaRequest;
 import com.br.ecommerce.demo.controller.dto.VendaResponse;
 import com.br.ecommerce.demo.service.ItemVenda;
@@ -40,6 +42,12 @@ public class LojaController {
 	@GetMapping("/produto")
 	public List<ProdutoResponse> listar() {
 		return service.listarProdutos().stream().map(ProdutoResponse::de).toList();
+	}
+
+	@PutMapping("/produto/reajuste")
+	public List<ProdutoResponse> reajustar(@RequestBody ReajusteRequest request) {
+		BigDecimal taxa = request == null ? null : request.taxa();
+		return service.reajustarImportados(taxa).stream().map(ProdutoResponse::de).toList();
 	}
 
 	@PutMapping("/produto/{codigo}/entrada")

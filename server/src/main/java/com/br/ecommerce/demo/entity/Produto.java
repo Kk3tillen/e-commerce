@@ -1,6 +1,7 @@
 package com.br.ecommerce.demo.entity;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -80,6 +81,15 @@ public class Produto {
 		if (tipo == TipoProduto.DESTAQUE) {
 			pontuacao += quantidade / UNIDADES_POR_PONTO;
 		}
+	}
+
+	/** Reajuste percentual, só vale para produto IMPORTADO. */
+	public void reajustarPreco(BigDecimal taxaPercentual) {
+		if (tipo != TipoProduto.IMPORTADO) {
+			return;
+		}
+		BigDecimal fator = BigDecimal.ONE.add(taxaPercentual.movePointLeft(2));
+		this.preco = preco.multiply(fator).setScale(2, RoundingMode.HALF_UP);
 	}
 
 }
