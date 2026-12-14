@@ -35,6 +35,11 @@ public class LojaService {
 
 	@Transactional
 	public synchronized Produto cadastrarProduto(Integer codigo, BigDecimal preco, TipoProduto tipo) {
+		return cadastrarProduto(codigo, preco, tipo, null);
+	}
+
+	@Transactional
+	public synchronized Produto cadastrarProduto(Integer codigo, BigDecimal preco, TipoProduto tipo, Integer estoque) {
 		if (codigo == null) {
 			throw new DadoInvalidoException("O código é obrigatório");
 		}
@@ -44,10 +49,13 @@ public class LojaService {
 		if (preco.signum() < 0) {
 			throw new DadoInvalidoException("O preço não pode ser negativo");
 		}
+		if (estoque != null && estoque < 0) {
+			throw new DadoInvalidoException("O estoque inicial não pode ser negativo");
+		}
 		if (repository.existsById(codigo)) {
 			throw new ProdutoJaExisteException(codigo);
 		}
-		return repository.save(new Produto(codigo, preco, tipo));
+		return repository.save(new Produto(codigo, preco, tipo, estoque == null ? 0 : estoque));
 	}
 
 	@Transactional(readOnly = true)
