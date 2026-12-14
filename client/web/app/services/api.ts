@@ -1,4 +1,4 @@
-import type { EstoqueResposta, ItemVenda, Produto, VendaResposta } from './types'
+import type { EstoqueResposta, ItemVenda, Produto, TipoProduto, VendaResposta } from './types'
 
 const base = () => useRuntimeConfig().public.apiBase as string
 
@@ -7,7 +7,7 @@ const naoImplementado = (endpoint: string): never => {
 }
 
 export const api = {
-  async cadastrarProduto(body: { codigo: number; preco: number }): Promise<Produto> {
+  async cadastrarProduto(body: { codigo: number; preco: number; tipo?: TipoProduto }): Promise<Produto> {
     return $fetch<Produto>('/loja/produto', { baseURL: base(), method: 'POST', body })
   },
 

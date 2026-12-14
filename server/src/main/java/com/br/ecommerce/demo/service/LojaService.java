@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.br.ecommerce.demo.entity.Produto;
+import com.br.ecommerce.demo.entity.TipoProduto;
 import com.br.ecommerce.demo.exception.DadoInvalidoException;
 import com.br.ecommerce.demo.exception.EstoqueInsuficienteException;
 import com.br.ecommerce.demo.exception.ProdutoJaExisteException;
@@ -28,6 +29,12 @@ public class LojaService {
 
 	@Transactional
 	public synchronized Produto cadastrarProduto(Integer codigo, BigDecimal preco) {
+	    	return cadastrarProduto(codigo, preco, null);
+
+	}
+
+	@Transactional
+	public synchronized Produto cadastrarProduto(Integer codigo, BigDecimal preco, TipoProduto tipo) {
 		if (codigo == null) {
 			throw new DadoInvalidoException("O código é obrigatório");
 		}
@@ -37,7 +44,7 @@ public class LojaService {
 		if (repository.existsById(codigo)) {
 			throw new ProdutoJaExisteException(codigo);
 		}
-		return repository.save(new Produto(codigo, preco));
+		return repository.save(new Produto(codigo, preco, tipo));
 	}
 
 	@Transactional(readOnly = true)
@@ -91,12 +98,16 @@ public class LojaService {
 	}
 
 	/** Soma as quantidades por produto, para o caso de o mesmo código aparecer em mais de um item. */
-	private void validarEstoque(List<ItemVenda> itens, Map<Integer, Produto> produtos) {
+	private Map<Integer, Long> somarPorProduto(List<ItemVenda> itens) {
 		Map<Integer, Long> pedidoPorCodigo = new LinkedHashMap<>();
 		for (ItemVenda item : itens) {
 			pedidoPorCodigo.merge(item.codigo(), (long) item.quantidade(), Long::sum);
 		}
-		pedidoPorCodigo.forEach((codigo, pedido) -> {
+		return pedidoPorCodigo;
+	}
+
+	private void validarEstoque(List<ItemVenda> itens, Map<Integer, Produto> produtos) {
+		somarPorProduto(itens).forEach((codigo, pedido) -> {
 			int disponivel = produtos.get(codigo).getEstoque();
 			if (pedido > disponivel) {
 				throw new EstoqueInsuficienteException(codigo);
@@ -114,6 +125,8 @@ public class LojaService {
 			total = total.add(subtotal);
 			vendidos.add(new ItemVendido(produto.getCodigo(), item.quantidade(), subtotal, produto.getEstoque()));
 		}
+		// Para produtos DESTAQUE (pontuação)
+		somarPorProduto(itens).forEach((codigo, qtd) -> produtos.get(codigo).registrarVenda(qtd.intValue()));
 		repository.saveAll(produtos.values());
 		return new Venda(total, vendidos);
 	}
