@@ -90,8 +90,8 @@ jobs:
 
       - name: Rodar os testes de API
         run: |
-          chmod +x scripts/testes-api.sh
-          ./scripts/testes-api.sh "$BASE_URL"
+          chmod +x tests/api-tests.sh
+          ./tests/api-tests.sh "$BASE_URL"
 
       - name: Logs do container
         if: always()
