@@ -15,6 +15,10 @@ export const api = {
     return $fetch<Produto[]>('/loja/produto', { baseURL: base() })
   },
 
+  async reajustarImportados(taxa: number): Promise<Produto[]> {
+    return $fetch<Produto[]>('/loja/produto/reajuste', { baseURL: base(), method: 'PUT', body: { taxa } })
+  },
+
   async consultarEstoque(codigo: number): Promise<EstoqueResposta> {
     return $fetch<EstoqueResposta>(`/loja/produto/${codigo}/estoque`, { baseURL: base() })
   },

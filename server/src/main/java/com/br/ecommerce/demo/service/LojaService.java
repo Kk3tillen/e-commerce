@@ -52,6 +52,24 @@ public class LojaService {
 		return repository.findAll(Sort.by("codigo"));
 	}
 
+	/** Aplica a taxa percentual a todos os produtos importados e devolve só eles. */
+	@Transactional
+	public synchronized List<Produto> reajustarImportados(BigDecimal taxa) {
+		if (taxa == null) {
+			throw new DadoInvalidoException("A taxa é obrigatória");
+		}
+		if (taxa.compareTo(BigDecimal.valueOf(-100)) <= 0) {
+			// Desconto até ficar de graça, não mais.
+			throw new DadoInvalidoException("A taxa deve ser maior que -100%");
+		}
+		List<Produto> importados = listarProdutos().stream()
+				.filter(p -> p.getTipo() == TipoProduto.IMPORTADO)
+				.toList();
+		importados.forEach(p -> p.reajustarPreco(taxa));
+		repository.saveAll(importados);
+		return importados;
+	}
+
 	@Transactional(readOnly = true)
 	public Produto consultarEstoque(Integer codigo) {
 		if (codigo == null) {
