@@ -7,7 +7,7 @@ const naoImplementado = (endpoint: string): never => {
 }
 
 export const api = {
-  async cadastrarProduto(body: { codigo: number; preco: number; tipo?: TipoProduto }): Promise<Produto> {
+  async cadastrarProduto(body: { codigo: number; preco: number; tipo?: TipoProduto; estoque?: number }): Promise<Produto> {
     return $fetch<Produto>('/loja/produto', { baseURL: base(), method: 'POST', body })
   },
 

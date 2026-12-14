@@ -9,6 +9,7 @@ const { registrar } = useAtividade()
 const codigo = ref('')
 const preco = ref('')
 const tipoProduto = ref<TipoProduto>('NORMAL')
+const estoqueInicial = ref('')
 const enviando = ref(false)
 const criado = ref<Produto | null>(null)
 const erro = ref<{ titulo: string; detalhe: string } | null>(null)
@@ -27,11 +28,13 @@ async function cadastrar() {
     	codigo: parseInteiro(codigo.value), 
 	preco: parseDecimal(preco.value),
 	tipo: tipoProduto.value,
+	estoque: estoqueInicial.value === '' ? undefined : parseInteiro(estoqueInicial.value),
     })
     criado.value = p
-    registrar({ tipo: 'cadastro', codigo: p.codigo, quantidade: 0, estoque: p.estoque, valor: p.preco })
+    registrar({ tipo: 'cadastro', codigo: p.codigo, quantidade: p.estoque, estoque: p.estoque, valor: p.preco })
     codigo.value = ''
     preco.value = ''
+    estoqueInicial.value = ''
     tipoProduto.value =  'NORMAL'
   } catch (e) {
     erro.value = mensagemDeErro(e, codigo.value)
@@ -42,11 +45,11 @@ async function cadastrar() {
 </script>
 
 <template>
-  <PageHeader crumb="Estoque / Produtos" title="Cadastrar produto" description="O produto é criado com estoque igual a zero." />
+  <PageHeader crumb="Estoque / Produtos" title="Cadastrar produto" description="Se não informar o estoque inicial, o produto é criado com zero." />
 
   <div class="split">
     <form class="panel split__main" @submit.prevent="cadastrar">
-      <div class="panel__head"><h2>Dados do produto</h2><span class="hint">Todos os campos são obrigatórios</span></div>
+      <div class="panel__head"><h2>Dados do produto</h2><span class="hint">Estoque inicial é opcional</span></div>
       <div class="panel__body form-grid">
         <div>
           <label for="codigo" class="field-label">Código</label>
@@ -71,8 +74,8 @@ async function cadastrar() {
 	</div>
         <div>
           <label for="estoque" class="field-label">Estoque inicial</label>
-          <input id="estoque" class="input mono" value="0" disabled>
-          <span class="field-help">Definido automaticamente.</span>
+          <input id="estoque" v-model="estoqueInicial" class="input mono" inputmode="numeric" placeholder="0">
+          <span class="field-help">Opcional. Se vazio, começa em zero.</span>
         </div>
       </div>
       <div class="panel__foot">
@@ -88,7 +91,7 @@ async function cadastrar() {
           <div class="kv"><span class="kv__label">Código</span><span class="mono">{{ codigo || '—' }}</span></div>
           <div class="kv"><span class="kv__label">Preço</span><span class="mono">{{ precoPrevia }}</span></div>
 	  <div class="kv"><span class="kv__label">Tipo</span><span class="mono">{{ tipoProduto }}</span></div>
-          <div class="kv"><span class="kv__label">Estoque</span><span class="mono">0 un.</span></div>
+          <div class="kv"><span class="kv__label">Estoque</span><span class="mono">{{ estoqueInicial || 0 }} un.</span></div>
         </div>
       </section>
 
