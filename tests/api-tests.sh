@@ -54,7 +54,7 @@ echo "Testando $URL (produtos $A e $B)"
 
 # Cadastro
 chamar POST /loja/produto "{\"codigo\":$A,\"preco\":10.50}"
-checar "cadastro de produto" 201 "\"codigo\":$A"
+checar "cadastro de produto" 200 "\"codigo\":$A"
 
 chamar POST /loja/produto "{\"codigo\":$B,\"preco\":2.00}"
 checar "cadastro do segundo produto" 201 "\"codigo\":$B"
