@@ -2,7 +2,9 @@ package com.br.ecommerce.demo.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -45,6 +47,8 @@ class LojaServiceEntradaTest {
 		assertThrows(DadoInvalidoException.class, () -> service.entradaEstoque(123, null));
 		assertThrows(DadoInvalidoException.class, () -> service.entradaEstoque(123, 0));
 		assertThrows(DadoInvalidoException.class, () -> service.entradaEstoque(123, -1));
+		assertEquals(15, produto.getEstoque());
+		verify(repository, never()).save(any());
 	}
 
 	@Test
