@@ -1,0 +1,49 @@
+name: Workflow 6 - Tag de release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# dois merges seguidos não calculam a mesma tag ao mesmo tempo
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag-release:
+    name: Marcar rel-X.Y.Z
+    # só PR aceito (merge), vindo de release/* ou hotfix/*, do próprio repositório
+    if: >-
+      github.event.pull_request.merged == true &&
+      (startsWith(github.event.pull_request.head.ref, 'release/') ||
+       startsWith(github.event.pull_request.head.ref, 'hotfix/')) &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0          # traz todas as tags
+
+      - name: Criar e publicar a tag rel-X.Y.Z
+        env:
+          ORIGEM: ${{ github.event.pull_request.head.ref }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          # reexecução do workflow: se o commit já tem tag rel-*, não cria outra
+          if git tag --points-at "$SHA" | grep -qE '^rel-[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "O commit $SHA já tem uma tag rel-*; nada a fazer."
+            exit 0
+          fi
+
+          TAG=$(bash .github/scripts/proxima-tag-release.sh "$ORIGEM")
+          git tag "$TAG" "$SHA"
+          git push origin "refs/tags/$TAG"
+          echo "Tag criada: $TAG -> $SHA" | tee -a "$GITHUB_STEP_SUMMARY"
