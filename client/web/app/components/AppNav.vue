@@ -7,6 +7,7 @@ const links = [
   { to: '/entrada', label: 'Entrada' },
   { to: '/saida', label: 'Saída' },
   { to: '/venda', label: 'Venda' },
+  { to: '/reajuste', label: 'Reajuste' },
 ]
 
 const tema = useTheme()
