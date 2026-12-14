@@ -101,6 +101,29 @@ checar "estoque do produto B após a venda" 200 "\"estoque\":2"
 chamar POST /loja/venda "{\"itens\":[{\"codigo\":$B,\"quantidade\":50}]}"
 checar "venda com estoque insuficiente" 409 "Estoque insuficiente para o produto $B"
 
+# Produto novo com estoque 8, como no cenário da especificação
+C=$((A + 500000000))
+
+chamar POST /loja/produto "{\"codigo\":$C,\"preco\":10.00}"
+checar "cadastro do produto do hotfix" 201 "\"codigo\":$C"
+
+chamar PUT /loja/produto/$C/entrada '{"quantidade":8}'
+checar "entrada de 8 unidades no produto do hotfix" 200 "\"estoque\":8"
+
+# 5 + 5 = 10 unidades, mas só há 8: tem que ser recusada e nada pode mudar
+chamar POST /loja/venda "{\"itens\":[{\"codigo\":$C,\"quantidade\":5},{\"codigo\":$C,\"quantidade\":5}]}"
+checar "venda com produto repetido acima do estoque" 409 "Estoque insuficiente para o produto $C"
+
+chamar GET /loja/produto/$C/estoque
+checar "estoque não mudou após a venda com produto repetido" 200 "\"estoque\":8"
+
+# 3 + 4 = 7 unidades: cabe no estoque, então a venda passa e baixa tudo
+chamar POST /loja/venda "{\"itens\":[{\"codigo\":$C,\"quantidade\":3},{\"codigo\":$C,\"quantidade\":4}]}"
+checar "venda com produto repetido dentro do estoque" 201 "\"total\":70.00"
+
+chamar GET /loja/produto/$C/estoque
+checar "estoque após venda com produto repetido" 200 "\"estoque\":1"
+
 # Produto que não existe
 chamar GET /loja/produto/0/estoque
 checar "consulta de produto inexistente" 404 "Produto não encontrado"
