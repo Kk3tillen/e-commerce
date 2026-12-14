@@ -1,0 +1,47 @@
+name: Workflow 3 - Tag de build
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [develop]
+
+permissions:
+  contents: read
+  # menor privilégio por padrão - deixando poder de escrita apenas onde necessário
+
+concurrency:
+  group: tag-build-${{ github.event.pull_request.head.ref }}
+  # não cancela, duas integrações na mesma branch podem entrar em fila 
+  cancel-in-progress: false
+
+jobs:
+  tag-build:
+    name: Marcar build-<feature>
+    if: >-
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'feature/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write 
+    steps:
+      - name: Definir o nome da tag
+        id: tag
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: echo "nome=build-${BRANCH#feature/}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Criar ou atualizar a tag
+        env:
+          TAG: ${{ steps.tag.outputs.nome }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$TAG" "$SHA"
+          git push --force origin "refs/tags/$TAG"

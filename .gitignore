@@ -1,0 +1,15 @@
+# Gradle / Java
+server/build/
+server/.gradle/
+*.class
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# SO
+.DS_Store
+
+# Banco H2 local
+server/data/
