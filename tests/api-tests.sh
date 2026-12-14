@@ -101,6 +101,26 @@ checar "estoque do produto B após a venda" 200 "\"estoque\":2"
 chamar POST /loja/venda "{\"itens\":[{\"codigo\":$B,\"quantidade\":50}]}"
 checar "venda com estoque insuficiente" 409 "Estoque insuficiente para o produto $B"
 
+# Estoque inicial no cadastro
+C=$((A + 500000000))
+D=$((A + 600000000))
+E=$((A + 700000000))
+
+chamar POST /loja/produto "{\"codigo\":$C,\"preco\":59.90,\"tipo\":\"NORMAL\",\"estoque\":20}"
+checar "cadastro com estoque inicial" 201 "\"estoque\":20"
+
+chamar GET /loja/produto/$C/estoque
+checar "consulta do estoque inicial informado" 200 "\"estoque\":20"
+
+chamar POST /loja/produto "{\"codigo\":$D,\"preco\":59.90}"
+checar "cadastro sem estoque começa em zero" 201 "\"estoque\":0"
+
+chamar POST /loja/produto "{\"codigo\":$E,\"preco\":59.90,\"estoque\":-1}"
+checar "cadastro com estoque negativo" 400
+
+chamar GET /loja/produto/$E/estoque
+checar "produto com estoque negativo não foi criado" 404
+
 # Produto que não existe
 chamar GET /loja/produto/0/estoque
 checar "consulta de produto inexistente" 404 "Produto não encontrado"

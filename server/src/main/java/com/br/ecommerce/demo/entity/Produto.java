@@ -39,9 +39,13 @@ public class Produto {
 	}
 
 	public Produto(int codigo, BigDecimal preco, TipoProduto tipo) {
+		this(codigo, preco, tipo, 0);
+	}
+
+	public Produto(int codigo, BigDecimal preco, TipoProduto tipo, int estoque) {
 		this.codigo = codigo;
 		this.preco = preco;
-		this.estoque = 0;
+		this.estoque = estoque;
 		this.tipo = tipo == null ? TipoProduto.NORMAL : tipo;
 		if (this.tipo == TipoProduto.DESTAQUE) {
 			this.pontuacao = PONTUACAO_INICIAL;

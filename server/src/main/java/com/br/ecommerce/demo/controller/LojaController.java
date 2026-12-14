@@ -36,7 +36,7 @@ public class LojaController {
 	@PostMapping("/produto")
 	@ResponseStatus(HttpStatus.CREATED)
 	public ProdutoResponse cadastrar(@RequestBody ProdutoRequest request) {
-		return ProdutoResponse.de(service.cadastrarProduto(request.codigo(), request.preco(), request.tipo()));
+		return ProdutoResponse.de(service.cadastrarProduto(request.codigo(), request.preco(), request.tipo(), request.estoque()));
 	}
 
 	@GetMapping("/produto")
