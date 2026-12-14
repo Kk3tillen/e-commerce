@@ -1,0 +1,102 @@
+name: Workflow 5 - Validação para produção
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validar-producao-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  IMAGEM: loja-api:ci
+  CONTAINER: loja-api
+  BASE_URL: http://localhost:8080
+
+jobs:
+  verificar-origem:
+    name: Verificar branch de origem
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Origem deve ser release/* ou hotfix/*
+        env:
+          ORIGEM: ${{ github.head_ref }}
+        run: |
+          if [[ "$ORIGEM" != release/* && "$ORIGEM" != hotfix/* ]]; then
+            echo "::error::PR para a main só é aceito a partir de release/* ou hotfix/* (origem: '$ORIGEM')"
+            exit 1
+          fi
+          echo "Origem aceita: $ORIGEM"
+
+  build-testes:
+    name: Build e testes do back-end (Gradle)
+    needs: verificar-origem
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Configurar Gradle (cache de dependências)
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Resolver dependências
+        run: ./gradlew dependencies
+
+      - name: Build
+        run: ./gradlew assemble
+
+      - name: Testes unitários
+        run: ./gradlew test
+
+  testes-api:
+    name: Imagem Docker e testes de API
+    needs: build-testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Construir a imagem
+        run: docker build -t "$IMAGEM" server
+
+      - name: Subir o container
+        run: docker run -d --name "$CONTAINER" -p 8080:8080 "$IMAGEM"
+
+      - name: Esperar a API responder
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null "$BASE_URL/loja/produto"; then
+              echo "API respondeu após ${i}x2s"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::A API não respondeu em 120s"
+          docker logs "$CONTAINER"
+          exit 1
+
+      - name: Rodar os testes de API
+        run: |
+          chmod +x tests/api-tests.sh
+          ./tests/api-tests.sh "$BASE_URL"
+
+      - name: Logs do container
+        if: always()
+        run: docker logs "$CONTAINER" || true
+
+      - name: Remover o container
+        if: always()
+        run: docker rm -f "$CONTAINER" || true
